@@ -43,6 +43,9 @@ hub: true
 - [p05. Практика 05: Медичний консиліум (MISD Pipeline на Cleveland Heart Disease)](p05_heart_disease_triage.md)
 - [p06. Практика 06: Анатомія рушія та ботів (Розбір Engine у Cyber Tunnel Runner)](p06_engine_architecture.md)
 
+### Фінальний турнір
+- [Фінальний турнір «Cyber Tunnel Runner» (2026)](tournament_2026_results.md) - регламент, 5 закритих сідів, рейтинг, інженерний розбір Топ-5 та реплеї для візуалізатора.
+
 ### Модулі репозиторію коду
 - [`00_hello_scala`](https://github.com/vplanto/functional_programming/tree/main/00_hello_scala) — стартовий шаблон і налаштування середовища ([n00](n00_env_and_git.md)).
 - [`01_parallelism`](https://github.com/vplanto/functional_programming/tree/main/01_parallelism) — паралельні колекції та бенчмарки ([p01](p01_parallelism.md)).
