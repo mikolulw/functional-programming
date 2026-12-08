@@ -2,62 +2,32 @@ package runner.bots
 
 import runner.*
 
-/**
- * Рефлексивний бот (поки що на випадковій моделі моторики).
- * Студенти замінюють цю реалізацію на чисті патерн-матчинги в Лекції 2.
- */
 class ReflexBot(seed: Long = 202L) extends CyberBot:
 
   override def name: String = "ReflexBot"
 
-  private def isLaneClear(lane: Lane, slice: TunnelSlice): Boolean =
-    !slice.hasObstacleAt(lane, Height.Low) &&
-      !slice.hasObstacleAt(lane, Height.Mid) &&
-      !slice.hasObstacleAt(lane, Height.High)
-
-  private def isLanePassable(lane: Lane, slice: TunnelSlice): Boolean =
-    val hasLow = slice.hasObstacleAt(lane, Height.Low)
-    val hasHigh = slice.hasObstacleAt(lane, Height.High)
-    !(hasLow && hasHigh)
-
-  private def chooseSideMove(currentLane: Lane, slice: TunnelSlice): Action =
-    val leftOpt = currentLane.left
-    val rightOpt = currentLane.right
-
-    if leftOpt.exists(l => isLaneClear(l, slice)) then Action.MoveLeft
-    else if rightOpt.exists(l => isLaneClear(l, slice)) then Action.MoveRight
-    else if leftOpt.exists(l => isLanePassable(l, slice)) then Action.MoveLeft
-    else if rightOpt.exists(l => isLanePassable(l, slice)) then Action.MoveRight
-    else if leftOpt.isDefined then Action.MoveLeft
-    else if rightOpt.isDefined then Action.MoveRight
-    else Action.KeepRunning
-
   override def decide(observation: Observation): Action =
-    val currentLane = observation.hero.lane
+    observation.upcoming match
+      case Nil => Action.KeepRunning
+      case nextSlice :: _ =>
+        val lane = observation.hero.lane
+        val hasLow  = nextSlice.hasObstacleAt(lane, Height.Low)
+        val hasMid  = nextSlice.hasObstacleAt(lane, Height.Mid)
+        val hasHigh = nextSlice.hasObstacleAt(lane, Height.High)
 
-    if observation.upcoming.isEmpty then
-      Action.KeepRunning
-    else
-      val nextSlice = observation.upcoming.head
-
-      val hasLow = nextSlice.hasObstacleAt(currentLane, Height.Low)
-      val hasMid = nextSlice.hasObstacleAt(currentLane, Height.Mid)
-      val hasHigh = nextSlice.hasObstacleAt(currentLane, Height.High)
-
-      if !hasLow && !hasMid && !hasHigh then
-        if observation.upcoming.length > 1 then
-          val futureSlice = observation.upcoming(1)
-          if !isLanePassable(currentLane, futureSlice) then
-            chooseSideMove(currentLane, futureSlice)
-          else
+        (hasLow, hasMid, hasHigh) match
+          case (false, false, _) =>
             Action.KeepRunning
-        else
-          Action.KeepRunning
-      else if !hasLow && !hasMid && hasHigh then
-        Action.KeepRunning
-      else if !hasLow && hasMid then
-        Action.Duck
-      else if hasLow && !hasHigh then
-        Action.Jump
-      else
-        chooseSideMove(currentLane, nextSlice)
+
+          case (false, true, _) =>
+            Action.Duck
+
+          case (true, _, false) =>
+            Action.Jump
+
+          case (true, _, true) =>
+            val canGoLeft  = lane.left.exists(l => BotPhysics.isSafeAt(nextSlice, l, Stance.Running))
+            val canGoRight = lane.right.exists(l => BotPhysics.isSafeAt(nextSlice, l, Stance.Running))
+            if canGoLeft then Action.MoveLeft
+            else if canGoRight then Action.MoveRight
+            else Action.KeepRunning
